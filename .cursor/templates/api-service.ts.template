@@ -1,0 +1,21 @@
+import { http } from '@/shared/lib/http';
+import type { {{ResponseType}}, {{RequestType}} } from '../types/{{resource}}';
+
+/**
+ * {{FunctionDescription}}
+ * 
+ * @param params - 请求参数
+ * @returns Promise<{{ResponseType}}>
+ * 
+ * 注意：这是纯函数，不包含任何 React Hooks 或组件逻辑
+ */
+export async function {{functionName}}(params: {{RequestType}}): Promise<{{ResponseType}}> {
+  return http<{{ResponseType}}>('{{apiEndpoint}}', '{{method}}', {
+    {{#if hasParams}}
+    params: params,
+    {{/if}}
+    {{#if hasData}}
+    data: params,
+    {{/if}}
+  });
+}

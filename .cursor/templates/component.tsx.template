@@ -1,0 +1,29 @@
+'use client';
+
+import { useState } from 'react';
+import { ComponentProps } from './types';
+import styles from './styles.module.scss';
+
+/**
+ * {ComponentName} 组件
+ * 
+ * @description {组件描述}
+ * @example
+ * ```tsx
+ * <{ComponentName} {...props} />
+ * ```
+ */
+export function {ComponentName}({
+  className,
+  style,
+  ...props
+}: ComponentProps) {
+  const [state, setState] = useState();
+
+  return (
+    <div className={styles.container} style={style}>
+      {/* 组件内容 */}
+    </div>
+  );
+}
+

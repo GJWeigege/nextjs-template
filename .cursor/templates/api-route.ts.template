@@ -1,0 +1,47 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { checkPermission } from '@/shared/utils/permission';
+import { validateRequest } from '@/shared/lib/validation';
+
+/**
+ * {RouteDescription}
+ * 
+ * @route {METHOD} /api/v1/{resource}
+ */
+export async function {METHOD}(request: NextRequest) {
+  try {
+    // 1. 权限校验
+    const hasPermission = await checkPermission(
+      request,
+      '{domain}:{resource}:{action}'
+    );
+    if (!hasPermission) {
+      return NextResponse.json(
+        { code: 403, message: 'Forbidden' },
+        { status: 403 }
+      );
+    }
+
+    // 2. 参数验证
+    const body = await request.json();
+    const validated = validateRequest(body, { /* schema */ });
+
+    // 3. 业务逻辑
+    // TODO: 实现业务逻辑
+
+    // 4. 返回响应
+    return NextResponse.json({
+      code: 0,
+      message: 'success',
+      data: {}
+    });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        code: 500,
+        message: error instanceof Error ? error.message : 'Internal Server Error'
+      },
+      { status: 500 }
+    );
+  }
+}
+

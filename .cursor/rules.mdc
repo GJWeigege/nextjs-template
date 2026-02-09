@@ -1,0 +1,212 @@
+# 项目级开发规则
+
+## 代码规范
+
+### TypeScript
+- 强制使用 ES6+ 语法
+- 所有函数必须显式声明返回类型
+- 禁止使用 `any`，使用 `unknown` 替代
+- 接口命名使用 PascalCase，以 `I` 开头（如 `IFile`）
+- 类型定义统一放在各域的 `types/` 目录
+- **生成代码后必须确保没有任何编译错误**
+- **禁止** "Cannot find module" 错误
+- **禁止** TypeScript 类型错误
+- 所有导入路径必须正确，所有类型必须完整
+- 建议运行 `pnpm type-check` 或 `tsc --noEmit` 验证
+
+### React 组件
+- 组件文件使用 PascalCase（如 `FileUploader.tsx`）
+- 组件必须使用函数式组件 + Hooks
+- Props 接口必须定义在组件文件内或独立的 `types.ts`
+- 组件必须支持 `className` 和 `style` 属性透传
+
+### 文件组织
+- 每个业务域独立目录：`src/domains/{domain-name}/`
+- 域内结构：`components/`, `hooks/`, `types/`, `api/`
+- 共享组件放在 `src/shared/ui/`
+- 工具函数放在 `src/shared/lib/` 或 `src/shared/utils/`
+- **所有导入路径必须正确**，特别是路径别名（如 `@/`）
+- **禁止**使用不存在的模块路径
+
+### API Service 设计
+- 所有 API Service 位于 `src/domains/{domain}/api/`
+- **必须**使用统一的 HTTP 客户端 `@/shared/lib/http`
+- 统一使用 RESTful 风格
+- 请求/响应类型必须定义
+- 统一错误处理格式（由 HTTP 客户端统一处理）
+- **必须是纯函数**，不包含任何 React Hooks 或组件逻辑
+- 每个 API 端点对应一个导出函数
+
+### Hook 设计
+- 所有 Hook 位于 `src/domains/{domain}/hooks/`
+- **必须**调用 API Service 中的函数，而不是直接调用 `http` 方法
+- 使用 React Hooks（useState, useEffect, useCallback 等）管理状态
+- **必须**返回组件可直接使用的数据和方法（如 data, loading, error, refetch 等）
+
+### 组件与 API 调用分离规范
+
+**核心原则**：组件**禁止**直接调用 API Service 或 `http` 方法，**必须**通过 Hooks 调用。
+
+**调用链**：
+```
+Component (组件)
+  ↓ 只调用
+Hook (useResource)
+  ↓ 只调用
+API Service (api function)
+  ↓ 只调用
+HTTP Client (@/shared/lib/http)
+```
+
+**示例**：
+
+```typescript
+// ✅ 正确：API Service
+// src/domains/user/api/user.ts
+import { http } from '@/shared/lib/http';
+export async function getUserList(params: { page: number }) {
+  return http('/api/users', 'GET', { params });
+}
+
+// ✅ 正确：Hook
+// src/domains/user/hooks/useUsers.ts
+import { getUserList } from '../api/user';
+export function useUsers(params: { page: number }) {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    getUserList(params).then(setData);
+  }, [params.page]);
+  return { data, loading };
+}
+
+// ✅ 正确：组件
+// src/domains/user/components/UserList.tsx
+import { useUsers } from '../hooks/useUsers';
+export function UserList() {
+  const { data, loading } = useUsers({ page: 1 });
+  return <List data={data} loading={loading} />;
+}
+
+// ❌ 错误：组件直接调用 API
+function UserList() {
+  const [data, setData] = useState([]);
+  useEffect(() => {
+    getUserList({ page: 1 }).then(setData); // 禁止！
+  }, []);
+}
+```
+
+## 权限规范
+
+### 权限检查
+- 统一使用 `src/shared/hooks/use-permission` 中的 `check()` 方法
+- API 路由必须使用中间件进行权限校验
+- 前端组件使用 `withPermission` HOC 或 `usePermission` Hook
+
+### 权限常量
+- 权限码定义在 `spec-kit/shared/rbac/permission-constants.ts`（如需要）
+- 权限码格式：`{domain}:{resource}:{action}`（如 `content:file:upload`）
+
+## UI/UX 规范
+
+### 文件上传
+- 必须使用 `react-dropzone` 库
+- 支持拖拽、多选、断点续传
+- 必须显示上传进度和状态提示
+- 样式需符合设计系统 DS-012
+
+### 删除操作
+- 所有涉及数据删除的操作，必须使用二次确认弹窗（`ConfirmDialog`）
+- 批量删除必须显示删除数量
+- 删除后必须刷新列表或更新状态
+
+### 错误处理
+- 网络异常：显示友好的错误提示
+- 服务器错误：记录日志并提示用户
+- 权限不足：显示权限说明，引导申请权限
+
+## 性能规范
+
+### 大文件上传
+- 使用分片上传，单片不超过 5MB
+- 上传过程中管理内存，避免内存泄漏
+- 支持暂停和恢复
+
+### 列表渲染
+- 超过 100 条数据必须使用虚拟滚动
+- 使用 `@tanstack/react-virtual` 或类似方案
+
+### 代码分割
+- 路由级别自动代码分割（Next.js App Router）
+- 大型组件使用动态导入（`next/dynamic`）
+
+## 测试规范
+
+- 所有组件必须生成对应的单元测试文件（`.test.tsx`）
+- 复杂业务逻辑必须编写测试用例
+- 使用 Storybook 生成组件文档（`.stories.tsx`）
+
+## 页面模块化开发规则
+
+> **核心原则**：每次开发都以页面为模块单位，优先整合而非重写。
+
+### 页面模块识别流程
+
+1. **识别目标页面**：
+   - 从需求中识别目标页面路径（如 `app/{route}/page.tsx`）
+   - 检查页面是否已存在
+   - 如果存在，读取并分析现有代码
+
+2. **分析现有功能**：
+   - 识别现有页面包含的功能模块
+   - 分析现有组件的功能和交互
+   - 识别现有 API 调用和数据流
+   - 识别可复用的组件、Hook、API Service
+
+3. **确定整合策略**：
+   - **新增模块**：在现有页面中新增组件和功能，保持代码结构一致
+   - **修改模块**：在现有组件基础上扩展功能，避免破坏现有逻辑
+   - **复用代码**：优先复用现有的 API Service、Hook、工具函数
+   - **保持一致性**：新代码必须遵循现有代码的风格和架构模式
+
+### 代码整合检查清单
+
+在生成代码前，**必须**完成以下检查：
+
+- [ ] 已识别目标页面路径
+- [ ] 已检查目标页面是否存在
+- [ ] 已读取并分析现有代码（如果页面存在）
+- [ ] 已识别现有功能模块
+- [ ] 已确定需要新增或修改的功能模块
+- [ ] 已确定整合策略（新增组件/修改现有组件/扩展现有功能）
+- [ ] 已检查可复用的组件、Hook、API Service
+- [ ] 新代码与现有代码风格一致
+- [ ] 现有功能未被破坏
+
+## 本次开发特别规则
+
+> 注意：此部分会根据当前开发任务动态更新
+> 
+> **模板说明**：以下为示例规则，请根据实际项目需求进行修改和扩展。
+
+### 示例业务域规则
+
+#### 文件上传模块（示例）
+- 文件上传组件必须使用指定的上传库（如 `react-dropzone`）
+- 样式需符合项目设计系统规范
+- 所有涉及数据删除的操作，必须使用二次确认弹窗
+- 权限检查统一使用项目指定的权限检查方法
+
+#### 权限管理模块（示例）
+- 角色管理界面必须支持权限树形选择
+- 数据权限必须支持多维度控制（根据项目需求）
+- 权限变更必须记录审计日志（如需要）
+
+### 自定义规则
+
+请根据实际项目需求，在此处添加：
+- 业务域特定的开发规则
+- 技术栈约束
+- 性能要求
+- 安全要求

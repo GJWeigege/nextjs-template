@@ -1,0 +1,43 @@
+import { useState, useEffect, useCallback } from 'react';
+import { {{apiFunctionName}} } from '../api/{{resource}}';
+import type { {{ResourceType}} } from '../types/{{resource}}';
+
+/**
+ * {{HookDescription}}
+ * 
+ * @param params - 请求参数
+ * @returns {{ResourceType}} 数据和相关方法
+ */
+export function use{{ResourceName}}(params?: {{ParamsType}}) {
+  const [data, setData] = useState<{{ResourceType}} | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await {{apiFunctionName}}(params);
+      setData(result);
+    } catch (err) {
+      setError(err as Error);
+    } finally {
+      setLoading(false);
+    }
+  }, [{{dependencies}}]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const refetch = useCallback(() => {
+    fetchData();
+  }, [fetchData]);
+
+  return {
+    data,
+    loading,
+    error,
+    refetch,
+  };
+}

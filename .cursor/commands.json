@@ -1,0 +1,35 @@
+{
+  "commands": [
+    {
+      "name": "create:component",
+      "description": "根据 Spec Kit 规范创建组件",
+      "usage": "/create:component [domain] [componentName]",
+      "example": "/create:component content FileUploader"
+    },
+    {
+      "name": "create:api-service",
+      "description": "创建 API Service（HTTP 请求封装）",
+      "usage": "/create:api-service [domain] [resource]",
+      "example": "/create:api-service content files"
+    },
+    {
+      "name": "create:hook",
+      "description": "创建自定义 Hook",
+      "usage": "/create:hook [hookName]",
+      "example": "/create:hook useFiles"
+    },
+    {
+      "name": "generate:spec",
+      "description": "根据 PRD 生成 OpenSpec 提案",
+      "usage": "/generate:spec [proposalName]",
+      "example": "/generate:spec 用户管理系统"
+    },
+    {
+      "name": "review:code",
+      "description": "代码审查（业务逻辑、错误处理、性能）",
+      "usage": "/review:code [filePath]",
+      "example": "/review:code src/domains/content/components/FileUploader.tsx"
+    }
+  ]
+}
+

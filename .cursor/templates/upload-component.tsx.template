@@ -1,0 +1,123 @@
+'use client';
+
+import { useState } from 'react';
+import { useDropzone } from 'react-dropzone';
+import { usePermission } from '@/shared/hooks/use-permission';
+import { uploadFile } from '../api/files';
+import type { FileUploaderProps } from './types';
+import styles from './FileUploader.module.scss';
+
+/**
+ * FileUploader 组件
+ * 
+ * @description 文件上传组件，支持拖拽、多选、断点续传
+ * @example
+ * ```tsx
+ * <FileUploader
+ *   folderId="123"
+ *   onUploadComplete={(file) => console.log(file)}
+ * />
+ * ```
+ */
+export function FileUploader({
+  folderId,
+  onUploadComplete,
+  maxSize = 500 * 1024 * 1024, // 500MB
+  acceptedTypes = [],
+  multiple = true,
+  className,
+  style
+}: FileUploaderProps) {
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const { check } = usePermission();
+
+  const hasPermission = check('content:file:upload');
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop: async (files) => {
+      if (!hasPermission) {
+        setError('权限不足，无法上传文件');
+        return;
+      }
+
+      setUploading(true);
+      setError(null);
+
+      try {
+        for (const file of files) {
+          // 检查文件大小
+          if (file.size > maxSize) {
+            setError(`文件 ${file.name} 超过大小限制 ${maxSize / 1024 / 1024}MB`);
+            continue;
+          }
+
+          // 上传文件
+          const result = await uploadFile({
+            file,
+            folderId,
+            onProgress: (progress) => {
+              setProgress(progress);
+            }
+          });
+
+          onUploadComplete?.(result);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '上传失败');
+      } finally {
+        setUploading(false);
+        setProgress(0);
+      }
+    },
+    maxSize,
+    accept: acceptedTypes.reduce((acc, type) => {
+      acc[type] = [];
+      return acc;
+    }, {} as Record<string, string[]>),
+    multiple,
+    disabled: !hasPermission || uploading
+  });
+
+  if (!hasPermission) {
+    return (
+      <div className={styles.container} style={style}>
+        <p className={styles.error}>权限不足，无法上传文件</p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      {...getRootProps()}
+      className={`${styles.container} ${isDragActive ? styles.dragActive : ''} ${className || ''}`}
+      style={style}
+    >
+      <input {...getInputProps()} />
+      {uploading ? (
+        <div className={styles.uploading}>
+          <div className={styles.progressBar}>
+            <div
+              className={styles.progress}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p>上传中... {progress}%</p>
+        </div>
+      ) : (
+        <div className={styles.dropzone}>
+          <p>拖拽文件到此处或点击选择文件</p>
+          <p className={styles.hint}>支持多文件上传，最大 {maxSize / 1024 / 1024}MB</p>
+        </div>
+      )}
+      {error && (
+        <div className={styles.error}>
+          <p>{error}</p>
+          <button onClick={() => setError(null)}>关闭</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
